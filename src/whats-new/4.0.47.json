@@ -1,6 +1,14 @@
 {
   "version": "4.0.47",
+  "channel": "custom",
   "items": [
+    {
+      "type": "new",
+      "zh": "授权中心支持从 auth.json 文件或粘贴的凭据导入 Codex 账号",
+      "zh-TW": "授權中心支援從 auth.json 檔案或貼上的憑證匯入 Codex 帳號",
+      "en": "Import Codex accounts into the Auth Center from auth.json or pasted credentials",
+      "ja": "auth.json ファイルや貼り付けた認証情報から Codex アカウントを取り込めます"
+    },
     {
       "type": "new",
       "zh": "云同步可以加密：填了密钥，数据在本机加密后再上传",
@@ -21,13 +29,6 @@
       "zh-TW": "授權中心不再自動收錄你沒新增過的登入",
       "en": "The Auth Center no longer collects logins you have not added",
       "ja": "追加していないログインをアカウント画面が自動で取り込まなくなりました"
-    },
-    {
-      "type": "new",
-      "zh": "Antigravity 的第三方模型可以读取图片",
-      "zh-TW": "Antigravity 的第三方模型可以讀取圖片",
-      "en": "Antigravity third-party models can read images",
-      "ja": "Antigravity のサードパーティモデルが画像を読み取れるように"
     }
   ]
 }
