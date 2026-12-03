@@ -215,14 +215,16 @@ export type AppType =
   | "grokbuild"
   | "opencode"
   | "pi"
-  | "omp"
   | "mcode"
   | "kimi"
-  | "codebuddy"
   | "dsh"
   | "agy"
+  | "omp"
   | "copilot"
-  | "workbuddy";
+  | "workbuddy"
+  | "codebuddy"
+  | "zcode"
+  | "qoder";
 
 export type AppTypeFilter = "all" | AppType;
 
@@ -233,14 +235,16 @@ export const KNOWN_APP_TYPES: ReadonlyArray<AppType> = [
   "grokbuild",
   "opencode",
   "pi",
-  "omp",
   "mcode",
   "kimi",
-  "codebuddy",
   "dsh",
   "agy",
+  "omp",
   "copilot",
   "workbuddy",
+  "codebuddy",
+  "zcode",
+  "qoder",
 ];
 
 const NO_CACHE_WRITE_APP_TYPES: ReadonlySet<string> = new Set([

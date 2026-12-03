@@ -30,6 +30,8 @@ mod profile;
 mod prompt;
 mod provider;
 mod proxy;
+mod qoder;
+mod qoder_auth;
 mod session_manager;
 mod settings;
 pub mod skill;
@@ -44,6 +46,7 @@ mod usage;
 mod webdav_sync;
 mod workbuddy_account;
 mod workspace;
+mod zcode;
 
 #[cfg(test)]
 mod provider_concurrency_tests;
@@ -82,6 +85,8 @@ pub use profile::*;
 pub use prompt::*;
 pub use provider::*;
 pub use proxy::*;
+pub use qoder::*;
+pub use qoder_auth::*;
 pub use session_manager::*;
 pub use settings::*;
 pub use skill::*;
@@ -95,6 +100,7 @@ pub use usage::*;
 pub use webdav_sync::*;
 pub use workbuddy_account::*;
 pub use workspace::*;
+pub use zcode::*;
 
 /// 同步命令在 Tauri 2 里跑在主线程上：要等数据库连接锁（或等切换锁，切换时要拿库）的
 /// 命令放到阻塞线程池里跑，否则会话同步占着连接锁时整个窗口和托盘都跟着卡住。

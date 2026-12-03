@@ -55,7 +55,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 /// 当前 Schema 版本号
 /// 每次修改表结构时递增，并在 schema.rs 中添加相应的迁移逻辑
-pub(crate) const SCHEMA_VERSION: i32 = 29;
+pub(crate) const SCHEMA_VERSION: i32 = 31;
 
 /// 安全地序列化 JSON，避免 unwrap panic
 pub(crate) fn to_json_string<T: Serialize>(value: &T) -> Result<String, AppError> {
@@ -270,7 +270,10 @@ impl Database {
                 .map_err(|e| AppError::Database(e.to_string()))?;
         }
         Self::configure_connection(&conn)?;
-        let read_cache = Arc::new(read_cache::ProxyReadCache::default());
+        let read_cache = Arc::new(read_cache::ProxyReadCache {
+            failover_reader: Some(Mutex::new(dao::failover::FailoverReader::open(&db_path)?)),
+            ..Default::default()
+        });
         register_db_change_hook(&conn, read_cache.clone());
 
         let db = Self {
@@ -285,11 +288,13 @@ impl Database {
         {
             let conn = lock_conn!(db.conn);
             let version = Self::get_user_version(&conn)?;
+            let needs_backup = version > 0
+                && (version < SCHEMA_VERSION
+                    || (version == SCHEMA_VERSION
+                        && !Self::missing_ran_columns(&conn)?.is_empty()));
             drop(conn);
-            if version > 0 && version < SCHEMA_VERSION {
-                log::info!(
-                    "Creating pre-migration database backup (v{version} → v{SCHEMA_VERSION})"
-                );
+            if needs_backup {
+                log::info!("Creating pre-migration database backup (schema v{version})");
                 if let Err(e) = db.backup_database_file() {
                     log::warn!("Pre-migration backup failed, continuing migration: {e}");
                 }
