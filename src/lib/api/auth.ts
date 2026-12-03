@@ -114,6 +114,12 @@ export async function authGetStatus(
   });
 }
 
+export async function importCodexAccount(
+  authJson: string,
+): Promise<ManagedAuthAccount> {
+  return invoke("auth_import_codex_account", { authJson });
+}
+
 export async function authRemoveAccount(
   authProvider: ManagedAuthProvider,
   accountId: string,

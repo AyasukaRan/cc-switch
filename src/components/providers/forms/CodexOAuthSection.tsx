@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/select";
 import { Loader2, Plus, AlertTriangle, RefreshCw } from "lucide-react";
 import { useCodexOauth } from "./hooks/useCodexOauth";
+import { CodexAuthImportDialog } from "./CodexAuthImportDialog";
 import type { CodexLoginMethod } from "@/lib/api/auth";
 import {
   ManagedAccountRemoveDialog,
@@ -98,6 +99,7 @@ export const CodexOAuthSection: React.FC<CodexOAuthSectionProps> = ({
   const { t, i18n } = useTranslation();
   const [loginMethod, setLoginMethod] =
     React.useState<CodexLoginMethod>("browser");
+  const [importOpen, setImportOpen] = React.useState(false);
 
   const {
     accounts,
@@ -479,8 +481,11 @@ export const CodexOAuthSection: React.FC<CodexOAuthSectionProps> = ({
       loginControl={
         <Select
           value={loginMethod}
-          onValueChange={(value) => setLoginMethod(value as CodexLoginMethod)}
-          disabled={isAddingAccount}
+          onValueChange={(value) => {
+            if (value === "import") setImportOpen(true);
+            else setLoginMethod(value as CodexLoginMethod);
+          }}
+          disabled={isAddingAccount || isPolling}
         >
           <SelectTrigger
             aria-label={t("codexOauth.loginMethod")}
@@ -494,6 +499,10 @@ export const CodexOAuthSection: React.FC<CodexOAuthSectionProps> = ({
             </SelectItem>
             <SelectItem value="device_code">
               {t("codexOauth.deviceCodeLogin")}
+            </SelectItem>
+            <SelectSeparator />
+            <SelectItem value="import">
+              {t("codexOauth.importAuth.title")}
             </SelectItem>
           </SelectContent>
         </Select>
@@ -516,6 +525,9 @@ export const CodexOAuthSection: React.FC<CodexOAuthSectionProps> = ({
         onRetry: retryAuth,
       }}
     >
+      {importOpen && (
+        <CodexAuthImportDialog onClose={() => setImportOpen(false)} />
+      )}
       <ManagedAccountRemoveDialog
         target={removeTarget}
         serviceName="ChatGPT"

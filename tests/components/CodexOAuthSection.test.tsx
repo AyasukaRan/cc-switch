@@ -1,11 +1,18 @@
 import { useState } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CodexOAuthSection } from "@/components/providers/forms/CodexOAuthSection";
 import { AuthCenterPanel } from "@/components/settings/AuthCenterPanel";
 import { createTestQueryClient } from "../utils/testQueryClient";
+import { authApi } from "@/lib/api";
 
 const mocks = vi.hoisted(() => ({
   useCodexOauth: vi.fn(),
@@ -144,6 +151,82 @@ describe("CodexOAuthSection", () => {
 
     expect(mocks.renderAccountQuota).not.toHaveBeenCalled();
     expect(screen.queryByTestId("account-quota")).not.toBeInTheDocument();
+  });
+
+  async function openImport() {
+    const user = userEvent.setup();
+    const client = createTestQueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    render(
+      <QueryClientProvider client={client}>
+        <CodexOAuthSection />
+      </QueryClientProvider>,
+    );
+    await user.click(screen.getByRole("combobox"));
+    await user.click(
+      await screen.findByRole("option", {
+        name: "codexOauth.importAuth.title",
+      }),
+    );
+    return {
+      user,
+      invalidate,
+      dialog: within(await screen.findByRole("dialog")),
+    };
+  }
+
+  it("imports pasted credentials into managed accounts without starting a browser login", async () => {
+    const imported = vi
+      .spyOn(authApi, "importCodexAccount")
+      .mockRejectedValueOnce("codex_oauth_duplicate_account")
+      .mockResolvedValueOnce(mocks.useCodexOauth().accounts[0]);
+    try {
+      const { user, invalidate, dialog } = await openImport();
+      const field = dialog.getByLabelText("codexOauth.importAuth.paste");
+      expect(field).toHaveAttribute("type", "password");
+      await user.click(field);
+      await user.paste('{"tokens":{}}');
+      await user.click(dialog.getByRole("button", { name: "common.import" }));
+      expect(await dialog.findByRole("alert")).toHaveTextContent(
+        "codexOauth.duplicateAccount",
+      );
+      await user.clear(field);
+      await user.paste('{"id_token":"sample"}');
+      await user.click(dialog.getByRole("button", { name: "common.import" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(imported).toHaveBeenLastCalledWith('{"id_token":"sample"}');
+      expect(invalidate).toHaveBeenCalledWith({
+        queryKey: ["managed-auth-status", "codex_oauth"],
+      });
+      expect(mocks.useCodexOauth().addAccount).not.toHaveBeenCalled();
+    } finally {
+      imported.mockRestore();
+    }
+  });
+
+  it("imports the selected file and keeps unrecognized backend errors private", async () => {
+    const imported = vi
+      .spyOn(authApi, "importCodexAccount")
+      .mockRejectedValueOnce(new Error("sensitive-file-contents"))
+      .mockResolvedValueOnce(mocks.useCodexOauth().accounts[0]);
+    try {
+      const { dialog } = await openImport();
+      const text = '{"tokens":{"id_token":"example"}}';
+      const file = Object.assign(
+        new File([text], "auth.json", { type: "application/json" }),
+        { text: async () => text },
+      );
+      const fileInput = dialog.getByLabelText("codexOauth.importAuth.fromFile");
+      fireEvent.change(fileInput, { target: { files: [file] } });
+      const error = await dialog.findByRole("alert");
+      expect(error).toHaveTextContent("codexOauth.importAuth.failed");
+      expect(error).not.toHaveTextContent("sensitive-file-contents");
+      fireEvent.change(fileInput, { target: { files: [file] } });
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(imported).toHaveBeenLastCalledWith(text);
+    } finally {
+      imported.mockRestore();
+    }
   });
 
   it("renders account quota in Auth Center", () => {

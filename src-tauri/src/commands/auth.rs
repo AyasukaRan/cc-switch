@@ -437,6 +437,30 @@ pub async fn auth_start_login(
     }
 }
 
+#[tauri::command(rename_all = "camelCase")]
+pub async fn auth_import_codex_account(
+    app: tauri::AppHandle,
+    auth_json: String,
+    app_state: State<'_, AppState>,
+) -> Result<ManagedAuthAccount, String> {
+    let _switch_guard = app_state
+        .proxy_service
+        .lock_switch_for_app(AppType::Codex.as_str())
+        .await;
+    let manager = &app_state.codex_oauth_manager;
+    let account = manager
+        .import_auth_json(&auth_json)
+        .await
+        .map_err(|e| e.to_string())?;
+    let default = manager.default_account_id().await;
+    crate::tray::schedule_tray_status_check(&app);
+    Ok(map_account(
+        AUTH_PROVIDER_CODEX_OAUTH,
+        account,
+        default.as_deref(),
+    ))
+}
+
 #[allow(clippy::too_many_arguments)]
 #[tauri::command(rename_all = "camelCase")]
 pub async fn auth_poll_for_account(

@@ -2132,6 +2132,17 @@
     "terminalNeedsAdd": "Fügen Sie diesen Anbieter zuerst zu Copilot hinzu, damit das Terminal sein Modell auswählen kann."
   },
   "codexOauth": {
+    "importAuth": {
+      "title": "auth.json importieren",
+      "hint": "Wähle eine auth.json-Datei von Codex oder füge den gesamten JSON-Inhalt oder das darin enthaltene tokens-Objekt ein. Dadurch wird ein verwaltetes Konto hinzugefügt. Deine aktuelle Codex-Sitzung bleibt erhalten.",
+      "fromFile": "Aus Datei importieren",
+      "paste": "Anmeldedaten als JSON einfügen",
+      "tooLarge": "Die Anmeldedaten dürfen höchstens 1 MiB groß sein.",
+      "wrongMode": "Verwende die Anmeldedaten aus der Anmeldung bei Codex mit ChatGPT. Mit einem API-Schlüssel lässt sich kein Konto importieren.",
+      "missingTokens": "id_token, access_token und refresh_token sind erforderlich.",
+      "invalidIdentity": "Das Konto oder der Arbeitsbereich konnte nicht zugeordnet werden. Prüfe, ob die Tokens aus derselben Anmeldung stammen.",
+      "failed": "Import fehlgeschlagen. Prüfe die Datei oder die eingefügten Anmeldedaten und versuche es erneut."
+    },
     "authStatus": "Anmeldestatus",
     "notAuthenticated": "Nicht angemeldet",
     "loginRequired": "Bitte zuerst bei ChatGPT anmelden",

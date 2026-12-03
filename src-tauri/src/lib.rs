@@ -1952,6 +1952,7 @@ pub fn run() {
             commands::set_window_theme,
             // Generic managed auth commands
             commands::auth_start_login,
+            commands::auth_import_codex_account,
             commands::auth_poll_for_account,
             commands::auth_cancel_login,
             commands::auth_get_status,

@@ -32,6 +32,7 @@ use uuid::Uuid;
 
 use super::copilot_auth::{GitHubAccount, GitHubDeviceCodeResponse};
 
+mod auth_json;
 mod browser;
 
 /// OpenAI OAuth 客户端 ID（OpenCode 使用，与官方 Codex CLI 相同）
@@ -91,6 +92,9 @@ pub enum CodexOAuthError {
 
     #[error("codex_oauth_duplicate_account")]
     DuplicateAccount,
+
+    #[error("{0}")]
+    InvalidAuthJson(&'static str),
 
     #[error("Refresh Token 失效或已过期")]
     RefreshTokenInvalid,
@@ -155,6 +159,9 @@ struct OAuthTokenResponse {
 /// 解析后的 JWT claims（仅关心 chatgpt_account_id 等字段）
 #[derive(Debug, Clone, Default, Deserialize)]
 struct IdTokenClaims {
+    sub: Option<String>,
+    exp: Option<i64>,
+    iat: Option<i64>,
     #[serde(default)]
     chatgpt_account_id: Option<String>,
     #[serde(default)]
@@ -167,6 +174,16 @@ struct IdTokenClaims {
 struct OpenAiAuthClaim {
     #[serde(default)]
     chatgpt_account_id: Option<String>,
+}
+
+impl IdTokenClaims {
+    fn workspace(&self) -> Option<&str> {
+        self.chatgpt_account_id.as_deref().or_else(|| {
+            self.openai_auth
+                .as_ref()
+                .and_then(|auth| auth.chatgpt_account_id.as_deref())
+        })
+    }
 }
 
 /// 缓存的 access_token（含过期时间）
@@ -1697,7 +1714,10 @@ impl CodexOAuthManager {
             None => None,
         };
         let now = chrono::Utc::now().timestamp();
-        let now_ms = chrono::Utc::now().timestamp_millis();
+        let token_updated_at_ms = initial_access_token.as_ref().map_or_else(
+            || chrono::Utc::now().timestamp_millis(),
+            |token| token.obtained_at_ms,
+        );
 
         if replacing_existing {
             let accounts = self.accounts.read().await;
@@ -1761,7 +1781,7 @@ impl CodexOAuthManager {
             refresh_token,
             authenticated_at: now,
             id_token,
-            token_updated_at_ms: now_ms,
+            token_updated_at_ms,
         };
 
         let account = GitHubAccount::from(&data);
@@ -1979,57 +1999,21 @@ impl CodexOAuthManager {
     }
 
     fn write_store_atomic(&self, content: &str) -> Result<(), CodexOAuthError> {
-        if let Some(parent) = self.storage_path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-
         let parent = self
             .storage_path
             .parent()
             .ok_or_else(|| CodexOAuthError::IoError("无效的存储路径".to_string()))?;
-        let file_name = self
-            .storage_path
-            .file_name()
-            .ok_or_else(|| CodexOAuthError::IoError("无效的存储文件名".to_string()))?
-            .to_string_lossy()
-            .to_string();
-        let ts = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_nanos();
-        let tmp_path = parent.join(format!("{file_name}.tmp.{ts}"));
-
+        fs::create_dir_all(parent)?;
+        let mut file = tempfile::NamedTempFile::new_in(parent)?;
         #[cfg(unix)]
         {
-            use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
-
-            let mut file = fs::OpenOptions::new()
-                .create_new(true)
-                .write(true)
-                .mode(0o600)
-                .open(&tmp_path)?;
-            file.write_all(content.as_bytes())?;
-            file.flush()?;
-
-            fs::rename(&tmp_path, &self.storage_path)?;
-            fs::set_permissions(&self.storage_path, fs::Permissions::from_mode(0o600))?;
+            use std::os::unix::fs::PermissionsExt;
+            file.as_file()
+                .set_permissions(fs::Permissions::from_mode(0o600))?;
         }
-
-        #[cfg(windows)]
-        {
-            let mut file = fs::OpenOptions::new()
-                .create_new(true)
-                .write(true)
-                .open(&tmp_path)?;
-            file.write_all(content.as_bytes())?;
-            file.flush()?;
-
-            if self.storage_path.exists() {
-                let _ = fs::remove_file(&self.storage_path);
-            }
-            fs::rename(&tmp_path, &self.storage_path)?;
-        }
-
+        file.write_all(content.as_bytes())?;
+        file.flush()?;
+        file.persist(&self.storage_path).map_err(|err| err.error)?;
         Ok(())
     }
 
@@ -2187,24 +2171,14 @@ fn extract_account_metadata_from_tokens(
 
     if let Some(id_token) = tokens.id_token.as_deref() {
         if let Some(claims) = parse_jwt_claims(id_token) {
-            account_id = claims.chatgpt_account_id.clone().or_else(|| {
-                claims
-                    .openai_auth
-                    .as_ref()
-                    .and_then(|a| a.chatgpt_account_id.clone())
-            });
+            account_id = claims.workspace().map(str::to_owned);
             email = claims.email.clone();
         }
     }
 
     if account_id.is_none() {
         if let Some(claims) = parse_jwt_claims(&tokens.access_token) {
-            account_id = claims.chatgpt_account_id.clone().or_else(|| {
-                claims
-                    .openai_auth
-                    .as_ref()
-                    .and_then(|a| a.chatgpt_account_id.clone())
-            });
+            account_id = claims.workspace().map(str::to_owned);
             if email.is_none() {
                 email = claims.email.clone();
             }

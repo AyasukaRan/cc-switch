@@ -2132,6 +2132,17 @@
     "terminalNeedsAdd": "先把这一家添加到 Copilot，终端才能选到它的模型。"
   },
   "codexOauth": {
+    "importAuth": {
+      "title": "导入 auth.json",
+      "hint": "选择 Codex 的 auth.json 文件，或粘贴完整 JSON 或其中的 tokens 对象。导入会将账号添加到授权中心，并保留 Codex 当前的登录状态。",
+      "fromFile": "从文件导入",
+      "paste": "粘贴授权 JSON",
+      "tooLarge": "授权信息大小上限为 1 MiB。",
+      "wrongMode": "请使用通过 ChatGPT 登录 Codex 时生成的凭据。API 密钥无法用于账号导入。",
+      "missingTokens": "请提供 id_token、access_token 和 refresh_token。",
+      "invalidIdentity": "无法匹配凭据中的账号或工作区，请检查它们是否来自同一次登录。",
+      "failed": "导入失败。请检查文件或粘贴的内容，然后重试。"
+    },
     "authStatus": "认证状态",
     "notAuthenticated": "未认证",
     "loginRequired": "请先登录 ChatGPT 账号",

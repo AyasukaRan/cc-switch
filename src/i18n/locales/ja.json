@@ -2132,6 +2132,17 @@
     "terminalNeedsAdd": "ターミナルでモデルを選べるよう、先にこのプロバイダーを Copilot に追加してください。"
   },
   "codexOauth": {
+    "importAuth": {
+      "title": "auth.json をインポート",
+      "hint": "Codex の auth.json ファイルを選ぶか、JSON 全体またはその中の tokens オブジェクトを貼り付けてください。管理対象のアカウントが追加され、現在の Codex のログイン状態は維持されます。",
+      "fromFile": "ファイルからインポート",
+      "paste": "認証情報の JSON を貼り付け",
+      "tooLarge": "認証情報のサイズは 1 MiB 以下にしてください。",
+      "wrongMode": "ChatGPT で Codex にログインした際の認証情報を使用してください。API キーではアカウントをインポートできません。",
+      "missingTokens": "id_token、access_token、refresh_token が必要です。",
+      "invalidIdentity": "認証情報のアカウントまたはワークスペースを照合できませんでした。同じログイン時に取得したトークンかどうか確認してください。",
+      "failed": "インポートできませんでした。ファイルまたは貼り付けた内容を確認し、もう一度お試しください。"
+    },
     "authStatus": "認証状態",
     "notAuthenticated": "未認証",
     "loginRequired": "先に ChatGPT にログインしてください",

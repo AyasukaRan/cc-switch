@@ -1076,7 +1076,7 @@ pub fn codex_auth_has_login_material(auth: &Value) -> bool {
 /// ChatGPT. Presence is `Option::is_some`, i.e. any non-null value, even an
 /// empty one; the material itself is checked afterwards.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum CodexResolvedAuthMode {
+pub(crate) enum CodexResolvedAuthMode {
     ApiKey,
     Chatgpt,
     ChatgptAuthTokens,
@@ -1091,7 +1091,9 @@ enum CodexResolvedAuthMode {
     Unrecognized,
 }
 
-fn codex_auth_resolved_mode(auth: &serde_json::Map<String, Value>) -> CodexResolvedAuthMode {
+pub(crate) fn codex_auth_resolved_mode(
+    auth: &serde_json::Map<String, Value>,
+) -> CodexResolvedAuthMode {
     let present = |key: &str| auth.get(key).is_some_and(|value| !value.is_null());
 
     // `auth_mode: null` deserializes to `None` (serde default) and falls

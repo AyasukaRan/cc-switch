@@ -2061,6 +2061,17 @@
     "terminalNeedsAdd": "Terminalin modelini seçebilmesi için önce bu sağlayıcıyı Copilot'a ekleyin."
   },
   "codexOauth": {
+    "importAuth": {
+      "title": "auth.json dosyasını içe aktar",
+      "hint": "Codex auth.json dosyasını seçin ya da JSON içeriğinin tamamını veya içindeki tokens nesnesini yapıştırın. Hesap, yönetilen hesaplara eklenir ve mevcut Codex oturumunuz korunur.",
+      "fromFile": "Dosyadan içe aktar",
+      "paste": "Kimlik bilgilerini JSON olarak yapıştır",
+      "tooLarge": "Kimlik bilgileri en fazla 1 MiB olabilir.",
+      "wrongMode": "ChatGPT ile Codex’e giriş yaparken oluşturulan kimlik bilgilerini kullanın. API anahtarıyla hesap içe aktarılamaz.",
+      "missingTokens": "id_token, access_token ve refresh_token alanları gereklidir.",
+      "invalidIdentity": "Kimlik bilgilerindeki hesap veya çalışma alanı eşleştirilemedi. Belirteçlerin aynı oturum açma işlemine ait olduğunu kontrol edin.",
+      "failed": "İçe aktarılamadı. Dosyayı veya yapıştırdığınız bilgileri kontrol edip yeniden deneyin."
+    },
     "authStatus": "Kimlik doğrulama durumu",
     "notAuthenticated": "Kimliği doğrulanmadı",
     "loginRequired": "Lütfen önce ChatGPT'de oturum açın",
